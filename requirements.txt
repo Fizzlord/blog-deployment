@@ -11,3 +11,4 @@ SQLAlchemy
 gunicorn
 psycopg2-binary
 flask-gravatar-ng
+psycopg
