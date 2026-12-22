@@ -12,6 +12,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.schema import ForeignKey
 from werkzeug.security import check_password_hash, generate_password_hash
 import os
+from flask_wtf.csrf import CSRFProtect
 
 # Import your forms from the forms.py
 from forms import CreatePostForm, RegisterForm, LoginForm, CommentForm
@@ -35,7 +36,7 @@ def get5(word):
     print("\n"*5)
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get("FLASK_KEY")
+app.config['SECRET_KEY'] = "8BYkEfBA6O6donzWlSihBXox7C0sKR6b"
 ckeditor = CKEditor(app)
 Bootstrap5(app)
 
@@ -46,15 +47,6 @@ login_manager.init_app(app)
 @login_manager.user_loader
 def load_user(user_id):
     return db.get_or_404(User, user_id)
-
-
-#Gravatar alternative here
-# import hashlib
-
-# @app.template_filter("gravatar")
-# def gravatar_url(email, size=100, rating="g", default="retro"):
-#     email_hash = hashlib.md5(email.strip().lower().encode("utf-8")).hexdigest()
-#     return f"https://www.gravatar.com/avatar/{email_hash}?s={size}&d={default}&r={rating}"
 
 #Gravatar
 gravatar = Gravatar(app,
@@ -70,7 +62,6 @@ gravatar = Gravatar(app,
 # CREATE DATABASE
 class Base(DeclarativeBase):
     pass
-# app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DB_URI', 'sqlite:///posts.db')
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
