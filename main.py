@@ -11,13 +11,14 @@ from sqlalchemy import Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.schema import ForeignKey
 from werkzeug.security import check_password_hash, generate_password_hash
+import os
 
 # Import your forms from the forms.py
 from forms import CreatePostForm, RegisterForm, LoginForm, CommentForm
 
 '''
-Make sure the required packages are installed: 
-Open the Terminal in PyCharm (bottom left). 
+Make sure the required packages are installed:
+Open the Terminal in PyCharm (bottom left).
 
 On Windows type:
 python -m pip install -r requirements.txt
@@ -34,7 +35,7 @@ def get5(word):
     print("\n"*5)
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = '8BYkEfBA6O6donzWlSihBXox7C0sKR6b'
+app.config['SECRET_KEY'] = os.environ.get("FLASK_KEY")
 ckeditor = CKEditor(app)
 Bootstrap5(app)
 
@@ -69,7 +70,8 @@ gravatar = Gravatar(app,
 # CREATE DATABASE
 class Base(DeclarativeBase):
     pass
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
+# app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DB_URI', 'sqlite:///posts.db')
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
 
@@ -89,7 +91,7 @@ class BlogPost(db.Model):
     img_url: Mapped[str] = mapped_column(String(250), nullable=False)
 
 
-# TODO: Create a User table for all your registered users. 
+# TODO: Create a User table for all your registered users.
 
 class User(db.Model, UserMixin):
     __tablename__ = "users"
@@ -113,7 +115,7 @@ class Comment(db.Model):
     text: Mapped[str] = mapped_column(String(250), nullable=False)
 
 
-    
+
 with app.app_context():
     db.create_all()
 
@@ -137,20 +139,20 @@ def register():
             login_user(new_user)
             return redirect(url_for("get_all_posts"))
         else:
-            
+
             flash(message="You have already signed up. Please log in")
             return redirect(url_for("login"))
-    
+
     return render_template("register.html", form=form)
 
 
-# TODO: Retrieve a user from the database based on their email. 
+# TODO: Retrieve a user from the database based on their email.
 @app.route('/login', methods=["GET", "POST"])
 def login():
     form = LoginForm()
     if form.validate_on_submit():
         user = db.session.execute(db.select(User).where(User.email == form.email.data)).scalar()
-        
+
         if not bool(user):
             flash(message="Email Not Found. Try Again")
         elif not (check_password_hash(pwhash=user.password, password=form.password.data)):
@@ -158,8 +160,8 @@ def login():
         else:
             login_user(user)
             return redirect(url_for("get_all_posts"))
-            
-            
+
+
     return render_template("login.html", form=form)
 
 
@@ -174,8 +176,8 @@ def logout():
 def get_all_posts():
     result = db.session.execute(db.select(BlogPost))
     posts = result.scalars().all()
-    
-        
+
+
     return render_template("index.html", all_posts=posts)
 
 
@@ -199,7 +201,7 @@ def show_post(post_id):
         else:
             flash(message="You need to Login or Register to Comment")
             return redirect(url_for("login"))
-    
+
     return render_template("post.html", post=requested_post, form=form)
 
 # Admin Only decorator
@@ -210,7 +212,7 @@ def admin_only(f):
             abort(401)
         return f(*args, **kwargs)
     return decorated_function
-        
+
 # TODO: Use a decorator so only an admin user can create a new post
 @app.route("/new-post", methods=["GET", "POST"])
 @admin_only
@@ -275,10 +277,4 @@ def contact():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5002)
-
-# with app.app_context():
-#     user_db = db.session.execute(db.select(User)).scalars().fetchall()
-    
-#     for user in user_db:
-#         print(user.id, user.email, user.password, user.name)
+    app.run(debug=False, port=5002)
